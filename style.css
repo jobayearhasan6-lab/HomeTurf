@@ -1,0 +1,1313 @@
+/* =========================================================
+   HomeTurf — নেত্রকোণা ওপেন-ওয়ার্ল্ড ম্যাপ গেম স্টাইলশিট (ধাপ ২)
+   Day / Night themes • Mobile-first thumb HUD • Glassmorphism
+   ========================================================= */
+
+/* ---------- থিম ভেরিয়েবল (Night Default) ---------- */
+:root {
+  --font-bn: 'Hind Siliguri', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-num: 'Rajdhani', 'Hind Siliguri', sans-serif;
+
+  /* Safe-area insets (নচ ও জেসচার বারের জন্য) */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+
+  /* প্লেয়ার যানবাহন উল্লম্ব সমন্বয় */
+  --vehicle-offset-y: 0px;
+
+  /* অ্যাকসেন্ট কালার */
+  --accent-amber: #f59e0b;
+  --accent-amber-soft: rgba(245, 158, 11, 0.18);
+  --accent-emerald: #10b981;
+  --accent-emerald-soft: rgba(16, 185, 129, 0.18);
+  --accent-cyan: #22d3ee;
+  --accent-cyan-soft: rgba(34, 211, 238, 0.16);
+  --accent-rose: #f43f5e;
+  --accent-rose-soft: rgba(244, 63, 94, 0.2);
+
+  /* অ্যানিমেশন কার্ভ */
+  --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Z-index স্তর */
+  --z-map: 1;
+  --z-vehicle: 10;
+  --z-hud: 30;
+  --z-banner: 45;
+  --z-toast: 55;
+  --z-modal: 70;
+  --z-loading: 100;
+}
+
+body.theme-night {
+  --bg-app: #090d16;
+  --surface: rgba(12, 18, 30, 0.78);
+  --surface-strong: rgba(14, 21, 36, 0.94);
+  --surface-btn: rgba(18, 26, 44, 0.76);
+  --surface-hover: rgba(32, 44, 70, 0.88);
+  --border: rgba(255, 255, 255, 0.11);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --shadow-hud: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --headlight-opacity: 0.9;
+  --taillight-opacity: 0.9;
+  --map-vignette: radial-gradient(circle at 50% 50%, transparent 56%, rgba(4, 7, 15, 0.55) 100%);
+  color-scheme: dark;
+}
+
+body.theme-day {
+  --bg-app: #dce5ef;
+  --surface: rgba(255, 255, 255, 0.84);
+  --surface-strong: rgba(255, 255, 255, 0.96);
+  --surface-btn: rgba(255, 255, 255, 0.82);
+  --surface-hover: rgba(241, 245, 249, 0.96);
+  --border: rgba(15, 23, 42, 0.12);
+  --border-strong: rgba(15, 23, 42, 0.24);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --shadow-hud: 0 8px 24px rgba(15, 23, 42, 0.16);
+  --headlight-opacity: 0.08;
+  --taillight-opacity: 0.45;
+  --map-vignette: radial-gradient(circle at 50% 50%, transparent 64%, rgba(15, 23, 42, 0.12) 100%);
+  color-scheme: light;
+}
+
+/* ---------- গ্লোবাল রিসেট ও মোবাইল এরগোনমিক্স ---------- */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-bn);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+  transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+button {
+  font-family: inherit;
+  color: inherit;
+  border: none;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 2px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ---------- মূল ম্যাপ ক্যানভাস ---------- */
+#map {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-map);
+  width: 100%;
+  height: 100%;
+  background: var(--bg-app);
+}
+
+/* হালকা সিনেম্যাটিক ভিনিয়েট */
+#map::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: var(--map-vignette);
+  transition: background 0.35s ease;
+}
+
+/* MapLibre কন্ট্রোল ও অ্যাট্রিবিউশন সূক্ষ্ম রাখা */
+.maplibregl-ctrl-top-right,
+.maplibregl-ctrl-top-left,
+.maplibregl-ctrl-bottom-left {
+  display: none;
+}
+
+.maplibregl-ctrl-bottom-right {
+  bottom: calc(var(--safe-bottom) + 2px);
+  right: calc(var(--safe-right) + 4px);
+  opacity: 0.45;
+  transform: scale(0.82);
+  transform-origin: bottom right;
+  z-index: 5;
+}
+
+.maplibregl-ctrl-attrib {
+  font-family: sans-serif !important;
+  font-size: 9px !important;
+  background: rgba(9, 13, 22, 0.55) !important;
+  color: #cbd5e1 !important;
+  border-radius: 6px !important;
+}
+
+.maplibregl-ctrl-attrib a {
+  color: #93c5fd !important;
+}
+
+/* কাস্টম ল্যান্ডমার্ক ও বাসার পিন মার্কার (map-engine.js ব্যবহার করবে) */
+.ht-landmark-marker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.ht-landmark-label {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-family: var(--font-bn);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: #f8fafc;
+  background: rgba(9, 13, 22, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+
+body.theme-day .ht-landmark-label {
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(15, 23, 42, 0.15);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.16);
+}
+
+.ht-landmark-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent-cyan);
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.8);
+}
+
+.ht-landmark-marker.is-kurpar .ht-landmark-dot {
+  background: var(--accent-amber);
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.9);
+}
+
+.ht-home-marker {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.ht-home-badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: var(--font-bn);
+  font-size: 11px;
+  font-weight: 700;
+  color: #052e16;
+  background: linear-gradient(135deg, #34d399, #10b981);
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.55);
+  white-space: nowrap;
+  margin-bottom: 4px;
+}
+
+.ht-home-pin {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #10b981;
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.9);
+}
+
+.ht-home-pin::after {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  border: 2px solid rgba(16, 185, 129, 0.75);
+  animation: homePulse 1.8s ease-out infinite;
+}
+
+/* ---------- লোডিং ও এরর স্ক্রিন ---------- */
+.loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-loading);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 35%, #162238 0%, #090d16 70%);
+  color: #f8fafc;
+  transition: opacity 0.45s ease, visibility 0.45s ease;
+}
+
+.loading-screen.fade-out {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.loader-card {
+  width: 100%;
+  max-width: 340px;
+  padding: 32px 24px;
+  border-radius: 24px;
+  text-align: center;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.loader-spinner {
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 18px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.12);
+  border-top-color: var(--accent-amber);
+  border-right-color: var(--accent-cyan);
+  animation: spin 0.85s linear infinite;
+}
+
+.loader-title {
+  font-family: var(--font-num);
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  background: linear-gradient(135deg, #ffffff 0%, #fde68a 55%, #f59e0b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  margin-bottom: 6px;
+}
+
+.loader-subtitle {
+  font-size: 15px;
+  color: #cbd5e1;
+  line-height: 1.5;
+}
+
+.error-box {
+  margin-top: 20px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(244, 63, 94, 0.14);
+  border: 1px solid rgba(244, 63, 94, 0.35);
+}
+
+.error-box p {
+  font-size: 14px;
+  color: #fecdd3;
+  margin-bottom: 12px;
+  line-height: 1.45;
+}
+
+.btn-retry {
+  min-height: 44px;
+  padding: 10px 22px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #090d16;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
+}
+
+.btn-retry:active {
+  transform: scale(0.96);
+}
+
+/* ---------- প্লেয়ার যানবাহন ওভারলে ---------- */
+.vehicle-stage {
+  position: fixed;
+  top: calc(50% + var(--vehicle-offset-y));
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: var(--z-vehicle);
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+}
+
+.vehicle-stage.is-hidden {
+  opacity: 0;
+}
+
+.player-vehicle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: center center;
+  transition: transform 0.12s ease-out;
+  will-change: transform;
+}
+
+/* যানবাহনের মাপ (vehicle.js-এর ক্লাস অনুযায়ী) */
+.player-vehicle.vehicle-bike {
+  width: 28px;
+  height: 54px;
+}
+
+.player-vehicle.vehicle-auto {
+  width: 40px;
+  height: 66px;
+}
+
+.player-vehicle.vehicle-car {
+  width: 44px;
+  height: 78px;
+}
+
+.player-vehicle.steer-left {
+  transform: rotate(-7deg);
+}
+
+.player-vehicle.steer-right {
+  transform: rotate(7deg);
+}
+
+.vehicle-shadow {
+  position: absolute;
+  inset: 5px 2px -2px 2px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.5);
+  filter: blur(6px);
+  z-index: 1;
+}
+
+.vehicle-body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vehicle-body svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* হেডলাইট বিম */
+.vehicle-headlights {
+  position: absolute;
+  top: -78px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 106px;
+  height: 86px;
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  opacity: var(--headlight-opacity);
+  transition: opacity 0.35s ease;
+  z-index: 0;
+}
+
+.vehicle-bike .vehicle-headlights {
+  width: 68px;
+}
+
+.beam {
+  flex: 1;
+  height: 100%;
+  background: linear-gradient(to top, rgba(254, 240, 138, 0.52), rgba(254, 249, 195, 0.08) 65%, transparent 100%);
+  clip-path: polygon(35% 100%, 65% 100%, 100% 0%, 0% 0%);
+  filter: blur(2px);
+}
+
+/* টেইললাইট গ্লো */
+.vehicle-taillights {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 72%;
+  display: flex;
+  justify-content: space-between;
+  opacity: var(--taillight-opacity);
+  z-index: 4;
+}
+
+.vehicle-bike .vehicle-taillights {
+  justify-content: center;
+}
+
+.vehicle-bike .tail-right {
+  display: none;
+}
+
+.tail {
+  width: 7px;
+  height: 4px;
+  border-radius: 3px;
+  background: #ff2d55;
+  box-shadow: 0 2px 8px rgba(255, 45, 85, 0.85);
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.player-vehicle.is-braking .tail {
+  transform: scale(1.4);
+  background: #ff1744;
+  box-shadow: 0 4px 16px rgba(255, 23, 68, 1);
+}
+
+/* ---------- উপরের HUD বার ---------- */
+.hud-top {
+  position: fixed;
+  top: calc(var(--safe-top) + 12px);
+  left: calc(var(--safe-left) + 12px);
+  right: calc(var(--safe-right) + 12px);
+  z-index: var(--z-hud);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.location-card,
+.top-actions {
+  pointer-events: auto;
+}
+
+.location-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+  max-width: 440px;
+  padding: 9px 14px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-hud);
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.location-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.location-text {
+  min-width: 0;
+}
+
+.live-dot {
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent-emerald);
+  box-shadow: 0 0 10px var(--accent-emerald);
+  animation: liveBlink 2s ease-in-out infinite;
+}
+
+.zone-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  line-height: 1.2;
+  letter-spacing: 0.3px;
+}
+
+.zone-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.home-tracker {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  padding-left: 12px;
+  border-left: 1px solid var(--border);
+}
+
+.home-arrow-ring {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-emerald-soft);
+  border: 1px solid rgba(16, 185, 129, 0.38);
+  color: var(--accent-emerald);
+}
+
+.home-arrow {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.14s linear;
+}
+
+.home-distance {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-emerald);
+  white-space: nowrap;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.hud-icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-hud);
+  transition: transform 0.12s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.hud-icon-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.hud-icon-btn:active {
+  transform: scale(0.92);
+}
+
+.hud-icon-btn.is-active {
+  background: var(--accent-amber-soft);
+  border-color: rgba(245, 158, 11, 0.55);
+  color: var(--accent-amber);
+}
+
+.hud-icon-btn.is-muted {
+  color: var(--text-muted);
+  opacity: 0.78;
+}
+
+/* ---------- বাসা পিন মোড ব্যানার ---------- */
+.pin-mode-banner {
+  position: fixed;
+  top: calc(var(--safe-top) + 74px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-banner);
+  width: min(92vw, 480px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px 10px 16px;
+  border-radius: 16px;
+  background: rgba(16, 185, 129, 0.94);
+  color: #052e16;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 12px 32px rgba(16, 185, 129, 0.35);
+  animation: slideDown 0.25s var(--ease-snappy);
+}
+
+.pin-banner-text {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.btn-cancel-pin {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 700;
+  background: #052e16;
+  color: #ecfdf5;
+}
+
+.btn-cancel-pin:active {
+  transform: scale(0.95);
+}
+
+/* ---------- টোস্ট নোটিফিকেশন ---------- */
+.toast {
+  position: fixed;
+  top: calc(var(--safe-top) + 128px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-toast);
+  max-width: min(88vw, 380px);
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--text-primary);
+  background: var(--surface-strong);
+  border: 1px solid var(--border-strong);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-hud);
+  pointer-events: none;
+  animation: toastIn 0.24s var(--ease-snappy);
+}
+
+/* ---------- নিচের HUD ও মোবাইল ড্রাইভিং কন্ট্রোল ---------- */
+.hud-bottom {
+  position: fixed;
+  left: calc(var(--safe-left) + 12px);
+  right: calc(var(--safe-right) + 12px);
+  bottom: calc(var(--safe-bottom) + 12px);
+  z-index: var(--z-hud);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: "left center right";
+  align-items: end;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.controls-left {
+  grid-area: left;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.hud-center {
+  grid-area: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  pointer-events: auto;
+}
+
+.controls-right {
+  grid-area: right;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+/* স্পিডোমিটার কার্ড */
+.speedometer {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 16px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-hud);
+}
+
+.speed-value {
+  font-family: var(--font-num);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+  min-width: 50px;
+  text-align: right;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.speed-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.speed-unit {
+  font-family: var(--font-num);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: var(--text-secondary);
+  line-height: 1;
+}
+
+.gear-badge {
+  font-family: var(--font-num);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 5px;
+  color: #090d16;
+  background: var(--accent-amber);
+}
+
+/* কুইক পিল বাটনসমূহ */
+.quick-pills {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex-wrap: nowrap;
+}
+
+.pill-btn {
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: 13px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-hud);
+  transition: transform 0.12s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.pill-btn:active {
+  transform: scale(0.94);
+}
+
+.pill-home.is-active {
+  background: var(--accent-emerald-soft);
+  border-color: rgba(16, 185, 129, 0.58);
+  color: var(--accent-emerald);
+}
+
+.pill-pin.is-active {
+  background: var(--accent-amber-soft);
+  border-color: rgba(245, 158, 11, 0.58);
+  color: var(--accent-amber);
+}
+
+/* স্টিয়ারিং ও পেডাল বাটন (মাল্টি-টাচ সহায়ক) */
+.drive-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20px;
+  background: var(--surface-btn);
+  border: 1.5px solid var(--border-strong);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-hud);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.drive-btn:active,
+.drive-btn.is-pressed {
+  transform: scale(0.92);
+  background: var(--surface-hover);
+}
+
+.steer-btn {
+  width: 64px;
+  height: 64px;
+  color: var(--text-primary);
+}
+
+.steer-btn svg {
+  width: 30px;
+  height: 30px;
+}
+
+.steer-btn:active,
+.steer-btn.is-pressed {
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+}
+
+.pedal-btn {
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pedal-label {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.brake-btn {
+  width: 60px;
+  height: 66px;
+  color: #fda4af;
+  border-color: rgba(244, 63, 94, 0.42);
+}
+
+body.theme-day .brake-btn {
+  color: #be123c;
+  border-color: rgba(225, 29, 72, 0.38);
+}
+
+.brake-btn:active,
+.brake-btn.is-pressed {
+  background: var(--accent-rose-soft);
+  border-color: var(--accent-rose);
+}
+
+.gas-btn {
+  width: 72px;
+  height: 82px;
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.5);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.24), var(--surface-btn));
+}
+
+body.theme-day .gas-btn {
+  color: #047857;
+  border-color: rgba(5, 150, 105, 0.46);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.2), rgba(255, 255, 255, 0.88));
+}
+
+.gas-btn:active,
+.gas-btn.is-pressed {
+  background: rgba(16, 185, 129, 0.38);
+  border-color: var(--accent-emerald);
+}
+
+/* ---------- নেত্রকোণার এলাকা ও ল্যান্ডমার্ক মডাল ---------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px;
+  padding-bottom: calc(var(--safe-bottom) + 12px);
+  background: rgba(4, 7, 15, 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: fadeIn 0.2s ease;
+}
+
+.modal-sheet {
+  width: 100%;
+  max-width: 520px;
+  max-height: 78dvh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 24px;
+  overflow: hidden;
+  background: var(--surface-strong);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  animation: sheetUp 0.28s var(--ease-snappy);
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 18px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-title {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.modal-subtitle {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.modal-close {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  font-size: 26px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  background: rgba(148, 163, 184, 0.12);
+}
+
+.modal-close:active {
+  transform: scale(0.92);
+}
+
+.modal-actions-row {
+  padding: 12px 18px 8px;
+}
+
+.gps-live-btn {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #062530;
+  background: linear-gradient(135deg, #67e8f9, #22d3ee);
+  box-shadow: 0 8px 22px rgba(34, 211, 238, 0.25);
+}
+
+.gps-live-btn svg {
+  width: 19px;
+  height: 19px;
+}
+
+.gps-live-btn:active {
+  transform: scale(0.97);
+}
+
+.locations-list {
+  padding: 8px 18px 18px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.location-item {
+  width: 100%;
+  min-height: 58px;
+  padding: 11px 14px;
+  border-radius: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  background: rgba(148, 163, 184, 0.08);
+  border: 1px solid var(--border);
+  transition: transform 0.12s ease, background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.location-item:active {
+  transform: scale(0.98);
+  background: var(--accent-amber-soft);
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.location-item.is-home {
+  background: var(--accent-emerald-soft);
+  border-color: rgba(16, 185, 129, 0.42);
+}
+
+.location-item-info {
+  min-width: 0;
+}
+
+.location-item-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.location-item-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+  margin-top: 2px;
+}
+
+.location-item-tag {
+  flex-shrink: 0;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-amber);
+  background: var(--accent-amber-soft);
+}
+
+.location-item.is-home .location-item-tag {
+  color: var(--accent-emerald);
+  background: rgba(16, 185, 129, 0.22);
+}
+
+/* ---------- পোর্ট্রেট মোবাইল রেসপন্সিভ (৩৬০px - ৬২০px) ---------- */
+@media (max-width: 620px) {
+  .hud-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .location-card {
+    max-width: 100%;
+    padding: 8px 12px;
+    gap: 10px;
+  }
+
+  .zone-name {
+    font-size: 14px;
+  }
+
+  .top-actions {
+    justify-content: flex-end;
+  }
+
+  .pin-mode-banner {
+    top: calc(var(--safe-top) + 122px);
+  }
+
+  .toast {
+    top: calc(var(--safe-top) + 174px);
+  }
+}
+
+/* পোর্ট্রেট স্ক্রিনে নিচের কন্ট্রোল ২ সারিতে সাজানো (যাতে কোনো ওভারল্যাপ না হয়) */
+@media (max-width: 680px) and (orientation: portrait) {
+  .hud-bottom {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      "center center"
+      "left right";
+    gap: 10px;
+  }
+
+  .hud-center {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .speedometer {
+    padding: 5px 11px;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .speed-value {
+    font-size: 27px;
+    min-width: 38px;
+  }
+
+  .quick-pills {
+    gap: 5px;
+    flex: 1;
+    justify-content: flex-end;
+  }
+
+  .pill-btn {
+    padding: 0 10px;
+    font-size: 12px;
+    border-radius: 12px;
+  }
+
+  .controls-left {
+    justify-self: start;
+  }
+
+  .controls-right {
+    justify-self: end;
+  }
+
+  .steer-btn {
+    width: 62px;
+    height: 62px;
+  }
+
+  .brake-btn {
+    width: 58px;
+    height: 64px;
+  }
+
+  .gas-btn {
+    width: 68px;
+    height: 76px;
+  }
+}
+
+/* অতি-ছোট স্ক্রিন (৩৬০px-এর নিচে) */
+@media (max-width: 365px) {
+  .pill-btn {
+    padding: 0 8px;
+    font-size: 11px;
+  }
+
+  .speed-value {
+    font-size: 24px;
+    min-width: 32px;
+  }
+
+  .steer-btn {
+    width: 56px;
+    height: 56px;
+  }
+
+  .brake-btn {
+    width: 52px;
+    height: 58px;
+  }
+
+  .gas-btn {
+    width: 62px;
+    height: 68px;
+  }
+}
+
+/* ল্যান্ডস্কেপ মোবাইল (কম উচ্চতার স্ক্রিন) */
+@media (max-height: 480px) and (orientation: landscape) {
+  .hud-top {
+    top: calc(var(--safe-top) + 8px);
+  }
+
+  .hud-bottom {
+    bottom: calc(var(--safe-bottom) + 8px);
+  }
+
+  .steer-btn {
+    width: 56px;
+    height: 56px;
+  }
+
+  .brake-btn {
+    width: 56px;
+    height: 58px;
+  }
+
+  .gas-btn {
+    width: 66px;
+    height: 72px;
+  }
+
+  .modal-sheet {
+    max-height: 88dvh;
+  }
+
+  .locations-list {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ডেস্কটপ / ট্যাবলেট ভিউ */
+@media (min-width: 768px) {
+  .hud-top {
+    top: 18px;
+    left: 18px;
+    right: 18px;
+  }
+
+  .hud-bottom {
+    left: 20px;
+    right: 20px;
+    bottom: 20px;
+  }
+
+  .modal-backdrop {
+    align-items: center;
+  }
+
+  .locations-list {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ---------- কি-ফ্রেম অ্যানিমেশন ---------- */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes liveBlink {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
+}
+
+@keyframes homePulse {
+  0% { transform: scale(0.5); opacity: 0.9; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translate(-50%, -12px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translate(-50%, -8px) scale(0.96); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sheetUp {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: translateY(0); }
+}
