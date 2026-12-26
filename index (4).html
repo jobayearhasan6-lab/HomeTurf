@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b101b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>HomeTurf — নেত্রকোণা ২ডি</title>
+
+  <!-- বাংলা ও স্পিডোমিটার ফন্ট -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
+
+  <!-- গেমের স্টাইলশিট (ধাপ ২) -->
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="theme-night">
+
+  <noscript>
+    <div style="padding:24px;text-align:center;font-family:sans-serif;background:#0b101b;color:#ffffff;">
+      HomeTurf ২ডি গেমটি চালানোর জন্য আপনার ব্রাউজারে JavaScript চালু থাকতে হবে।
+    </div>
+  </noscript>
+
+  <!-- ফোন সোজা (Portrait) থাকলে কাত করার নির্দেশনা -->
+  <div id="rotate-overlay" class="rotate-overlay" role="dialog" aria-modal="true" aria-labelledby="rotate-title">
+    <div class="rotate-card">
+      <div class="rotate-phone-icon" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="20" y="8" width="24" height="44" rx="5"></rect>
+          <circle cx="32" cy="45" r="2"></circle>
+          <path d="M52 24a20 20 0 0 1-8 24"></path>
+          <polyline points="48 44 44 48 49 51"></polyline>
+        </svg>
+      </div>
+      <h2 id="rotate-title" class="rotate-title">ফোন কাত (Rotate) করুন</h2>
+      <p class="rotate-desc">
+        নেত্রকোণার রাস্তায় GTA স্টাইলে আরামে গাড়ি চালাতে স্ক্রিন ল্যান্ডস্কেপ (আড়াআড়ি) করে খেলুন।
+      </p>
+      <div class="rotate-actions">
+        <button id="btn-enter-landscape" class="btn-primary" type="button">ফুলস্ক্রিন ও ল্যান্ডস্কেপ</button>
+        <button id="btn-dismiss-rotate" class="btn-ghost" type="button">এভাবেই খেলব</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- লোডিং ও এরর স্ক্রিন -->
+  <div id="loading-screen" class="loading-screen" role="status" aria-live="polite">
+    <div class="loader-card">
+      <div class="loader-spinner" id="loader-spinner"></div>
+      <div class="loader-badge">নেত্রকোণা • ২ডি স্ট্রিট এডিশন</div>
+      <h1 class="loader-title">HomeTurf</h1>
+      <p class="loader-subtitle" id="loading-status">নেত্রকোণা ও কুড়পাড়ের বাস্তব রাস্তা লোড হচ্ছে...</p>
+
+      <div id="loading-progress-wrap" class="loading-progress-wrap">
+        <div id="loading-progress-bar" class="loading-progress-bar" style="width: 18%;"></div>
+      </div>
+
+      <div id="error-box" class="error-box hidden">
+        <p id="error-message">নেত্রকোণার লাইভ ম্যাপ ডেটা লোড করতে সময় লাগছে।</p>
+        <div class="error-actions">
+          <button id="btn-retry" class="btn-primary" type="button">আবার চেষ্টা করুন</button>
+          <button id="btn-offline-fallback" class="btn-ghost" type="button">বেসিক ম্যাপে শুরু করুন</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- মূল ২ডি গেম ক্যানভাস (জিরো-ল্যাগ HTML5 Canvas) -->
+  <canvas id="game-canvas" class="game-canvas" aria-label="HomeTurf নেত্রকোণা ২ডি গেম"></canvas>
+
+  <!-- উপরের HUD বার (বামে GTA মিনিম্যাপ ও এলাকা, ডানে স্পিড ও বাটন) -->
+  <header id="hud-top" class="hud-top">
+    <!-- বাম অংশ: GTA মিনিম্যাপ + বর্তমান এলাকা + হোম কম্পাস -->
+    <div class="hud-top-left">
+      <button id="btn-open-fullmap" class="minimap-frame" type="button" aria-label="নেত্রকোণার পুরো ২ডি ম্যাপ দেখুন" title="পুরো ম্যাপ দেখতে ট্যাপ করুন">
+        <canvas id="minimap-canvas" class="minimap-canvas" width="144" height="144"></canvas>
+        <span class="minimap-north" aria-hidden="true">N</span>
+        <span class="minimap-expand-hint">ফুল ম্যাপ</span>
+      </button>
+
+      <div class="zone-info-stack">
+        <div class="zone-pill">
+          <span class="live-dot"></span>
+          <div class="zone-text">
+            <span class="zone-label">নেত্রকোণা শহর</span>
+            <span id="zone-name" class="zone-name">কুড়পাড়, নেত্রকোণা</span>
+          </div>
+        </div>
+
+        <button id="home-tracker" class="home-tracker" type="button" title="বাসায় যাওয়ার হোম GPS চালু/বন্ধ">
+          <span class="home-arrow-ring">
+            <svg id="home-arrow" class="home-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 19V5M5 12l7-7 7 7" />
+            </svg>
+          </span>
+          <span id="home-distance" class="home-distance">বাসা সেট করুন</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ডান অংশ: স্পিডোমিটার + কুইক টগল বাটন -->
+    <div class="hud-top-right">
+      <div class="speed-cluster" aria-label="গতি ও গিয়ার">
+        <div class="speed-readout">
+          <span id="speed-value" class="speed-value">0</span>
+          <span class="speed-unit">KM/H</span>
+        </div>
+        <span id="gear-badge" class="gear-badge">N</span>
+      </div>
+
+      <div class="top-actions">
+        <!-- যানবাহন পরিবর্তন (বাইক / অটো / কার) -->
+        <button id="btn-vehicle" class="hud-pill-btn" type="button" title="যানবাহন বদলান">
+          <span id="vehicle-label">বাইক</span>
+        </button>
+
+        <!-- দিন / রাত -->
+        <button id="btn-theme" class="hud-icon-btn" type="button" aria-label="দিন বা রাত পরিবর্তন" title="দিন / রাত">
+          <svg id="icon-theme" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+        </button>
+
+        <!-- সাউন্ড -->
+        <button id="btn-sound" class="hud-icon-btn" type="button" aria-label="সাউন্ড চালু বা বন্ধ" title="সাউন্ড">
+          <svg id="icon-sound" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+        </button>
+
+        <!-- ফুলস্ক্রিন -->
+        <button id="btn-fullscreen" class="hud-icon-btn" type="button" aria-label="ফুলস্ক্রিন চালু বা বন্ধ" title="ফুলস্ক্রিন">
+          <svg id="icon-fullscreen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+        </button>
+
+        <!-- নেত্রকোণা জোন তালিকা -->
+        <button id="btn-locations" class="hud-icon-btn" type="button" aria-label="নেত্রকোণার এলাকাসমূহ" title="এলাকার তালিকা">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- শহরের সীমানা সতর্কবার্তা -->
+  <div id="border-warning" class="border-warning hidden" role="alert">
+    নেত্রকোণা শহরের সীমানা শেষ — শহরের ভেতরে থাকুন
+  </div>
+
+  <!-- শর্ট টোস্ট নোটিফিকেশন -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- নিচের ল্যান্ডস্কেপ ড্রাইভিং কন্ট্রোল (দুই বুড়ো আঙুলের জন্য) -->
+  <footer id="hud-bottom" class="hud-bottom">
+    <!-- বাম হাত: স্টিয়ারিং -->
+    <div class="controls-left">
+      <button id="btn-left" class="drive-btn steer-btn" type="button" aria-label="বামে ঘোরান">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <button id="btn-right" class="drive-btn steer-btn" type="button" aria-label="ডানে ঘোরান">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+    </div>
+
+    <!-- মাঝখানে: কুইক নেভিগেশন পিল -->
+    <div class="controls-center">
+      <button id="btn-go-home" class="pill-btn pill-home" type="button">হোম GPS</button>
+      <button id="btn-pin-home" class="pill-btn pill-pin" type="button">বাসা পিন</button>
+      <button id="btn-open-map-pill" class="pill-btn" type="button">ফুল ম্যাপ</button>
+    </div>
+
+    <!-- ডান হাত: হর্ন/ড্রিফ্ট + ব্রেক/রিভার্স ও গ্যাস পেডাল -->
+    <div class="controls-right">
+      <div class="right-top-row">
+        <button id="btn-horn" class="mini-action-btn horn-btn" type="button" aria-label="হর্ন বাজান">হর্ন</button>
+        <button id="btn-handbrake" class="mini-action-btn drift-btn" type="button" aria-label="হ্যান্ডব্রেক বা ড্রিফ্ট">ড্রিফ্ট</button>
+      </div>
+      <div class="right-pedals-row">
+        <button id="btn-brake" class="drive-btn pedal-btn brake-btn" type="button" aria-label="ব্রেক বা রিভার্স">
+          <span class="pedal-label">ব্রেক</span>
+        </button>
+        <button id="btn-gas" class="drive-btn pedal-btn gas-btn" type="button" aria-label="গ্যাস বা স্পিড বাড়ান">
+          <span class="pedal-label">গ্যাস</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- নেত্রকোণা শহরের ফুল ২ডি ম্যাপ মডাল (বাসা পিন ও GPS সেট করার জন্য) -->
+  <div id="fullmap-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="fullmap-title">
+    <div class="modal-sheet fullmap-sheet">
+      <div class="modal-header">
+        <div>
+          <h2 id="fullmap-title" class="modal-title">নেত্রকোণা শহরের ২ডি ম্যাপ</h2>
+          <p id="fullmap-hint" class="modal-subtitle">ম্যাপের যেকোনো জায়গায় ট্যাপ করে টেলিপোর্ট বা বাসা সেট করুন</p>
+        </div>
+        <button id="btn-close-fullmap" class="modal-close" type="button" aria-label="বন্ধ করুন">&times;</button>
+      </div>
+
+      <div id="fullmap-pin-banner" class="fullmap-pin-banner hidden">
+        <span><strong>বাসা পিন মোড চালু:</strong> কুড়পাড়ে তোমার বাসার জায়গায় ট্যাপ করো</span>
+      </div>
+
+      <div class="fullmap-canvas-wrap">
+        <canvas id="fullmap-canvas" class="fullmap-canvas"></canvas>
+      </div>
+
+      <div class="fullmap-footer">
+        <button id="btn-fullmap-pin-home" class="pill-btn pill-pin" type="button">আমার বাসা পিন করো</button>
+        <button id="btn-fullmap-clear-gps" class="pill-btn" type="button">হোম GPS চালু/বন্ধ</button>
+        <button id="btn-export-mapdata" class="pill-btn" type="button" title="অফলাইন লোডের জন্য netrokona-map.json ডাউনলোড">ম্যাপ সেভ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- নেত্রকোণা জোন তালিকা ও দ্রুত যাতায়াত মডাল -->
+  <div id="locations-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-title" class="modal-title">নেত্রকোণা শহরের এলাকাসমূহ</h2>
+          <p class="modal-subtitle">যেকোনো এলাকায় ট্যাপ করলে সরাসরি সেই রাস্তায় চলে যাবে</p>
+        </div>
+        <button id="btn-close-modal" class="modal-close" type="button" aria-label="বন্ধ করুন">&times;</button>
+      </div>
+
+      <div id="locations-list" class="locations-list"></div>
+    </div>
+  </div>
+
+  <!-- HomeTurf ২ডি ইঞ্জিন স্ক্রিপ্টসমূহ (ধাপ ৩ থেকে ধাপ ৬) -->
+  <script src="./netrokona-data.js"></script>
+  <script src="./renderer-2d.js"></script>
+  <script src="./vehicle-2d.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>
